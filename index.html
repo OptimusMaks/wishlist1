@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Новогодний Вишлист</title>
+<style>
+:root{--bg:#090d16;--card:#131b2e;--border:#23304d;--text:#f8fafc;--muted:#94a3b8;--accent:#e11d48;--booked:#475569;--gold:#fbbf24}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:var(--bg);color:var(--text);padding:20px;min-height:100vh}
+.container{max-width:1100px;margin:0 auto}
+header{text-align:center;padding:30px 10px}
+header h1{font-size:2.2rem;margin-bottom:10px;color:var(--gold)}
+header p{color:var(--muted);max-width:600px;margin:0 auto 20px}
+.filters{display:flex;justify-content:center;gap:10px;margin-bottom:25px;flex-wrap:wrap}
+.filter-btn{background:var(--card);color:var(--text);border:1px solid var(--border);padding:8px 16px;border-radius:20px;cursor:pointer}
+.filter-btn.active{background:var(--accent);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card.is-booked{opacity:.7}
+.img-box{position:relative;height:250px;background:#0f172a}
+.img-box img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;top:10px;right:10px;padding:4px 10px;border-radius:10px;font-size:.8rem;font-weight:600;background:#10b981;color:#fff;z-index:2}
+.badge.booked{background:var(--booked)}
+.body{padding:18px;display:flex;flex-direction:column;flex-grow:1}
+.title{font-size:1.1rem;font-weight:600;margin-bottom:6px}
+.price{font-size:1.2rem;font-weight:700;color:var(--gold);margin-bottom:8px}
+.desc{color:var(--muted);font-size:.9rem;margin-bottom:14px;flex-grow:1}
+.link-box{background:#090d16;border:1px solid #23304d;border-radius:8px;padding:8px 10px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.link-text{font-size:.78rem;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-grow:1;user-select:all}
+.copy-btn{background:#23304d;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.copy-btn:hover{background:#33446b}
+.btn{display:block;width:100%;padding:10px;border-radius:8px;text-align:center;text-decoration:none;font-weight:600;border:none;cursor:pointer;margin-top:4px}
+.btn-link{background:#23304d;color:#fff}
+.btn-book{background:var(--accent);color:#fff}
+.btn-booked{background:var(--booked);color:#e2e8f0}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;justify-content:center;align-items:center;padding:20px;z-index:100}
+.modal-bg.active{display:flex}
+.modal{background:var(--card);padding:24px;border-radius:14px;max-width:400px;width:100%;border:1px solid var(--border)}
+.modal input{width:100%;padding:10px;margin:15px 0;border-radius:8px;border:1px solid #475569;background:var(--bg);color:#fff}
+.modal-btns{display:flex;gap:10px}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎄 Мой Новогодний Вишлист</h1>
+    <p>Нажмите «Забронировать» на выбранном подарке, чтобы остальные видели, что он уже занят. Ссылку на товар можно скопировать одной кнопкой.</p>
+    <div class="filters">
+      <button class="filter-btn active" onclick="setFilter('all',this)">Все подарки</button>
+      <button class="filter-btn" onclick="setFilter('free',this)">Свободные 🎁</button>
+      <button class="filter-btn" onclick="setFilter('booked',this)">Забронированные 🔒</button>
+    </div>
+  </header>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="m-title">Бронь</h3>
+    <p id="m-desc" style="color:#94a3b8;font-size:.9rem;margin-top:6px"></p>
+    <input type="text" id="m-input" placeholder="Ваше имя или кодовое слово">
+    <div class="modal-btns">
+      <button class="btn btn-link" onclick="closeModal()">Отмена</button>
+      <button class="btn btn-book" id="m-confirm">Подтвердить</button>
+    </div>
+  </div>
+</div>
+<script>
+const initialGifts=[
+  {id:1,title:"Манга «Токийский гуль» — Том 1",price:"",desc:"Первый том культовой манги Суи Исиды.",imgBase:"ghoul",rawLink:"",bookedBy:null},
+  {id:2,title:"Apple iPod nano 4GB",price:"",desc:"Ретро-плеер на 4 ГБ памяти (можно б/у в хорошем состоянии).",imgBase:"ipod",rawLink:"",bookedBy:null},
+  {id:3,title:"Портсигар Vivienne Westwood",price:"3 900 ₽",desc:"Чёрный гравированный портсигар с коробкой и пыльником (Авито).",imgBase:"portsigar",rawLink:"avito.ru/moskva/kollektsionirovanie/portsigar_vivienne_westwood_7551368688",bookedBy:null},
+  {id:4,title:"Подвеска Vivienne Westwood (голубой сатурн)",price:"1 090 ₽",desc:"Серебристая подвеска с голубыми стразами и упаковкой (WB, арт. 247633251).",imgBase:"podveska",rawLink:"wildberries.ru/catalog/247633251/detail.aspx?size=387909930",bookedBy:null},
+  {id:5,title:"Браслет Vivienne Westwood (серый жемчуг)",price:"1 000 ₽",desc:"Новый браслет с бирками и коробкой (Авито).",imgBase:"braslet",rawLink:"avito.ru/moskva/chasy_i_ukrasheniya/braslet_vivienne_westwood_zhemchug_8089756031",bookedBy:null},
+  {id:6,title:"Кольцо Vivienne Westwood доспехи (Vintage)",price:"890 ₽",desc:"Шарнирное кольцо-доспехи Knight Archive Type (Авито).",imgBase:"koltso1",rawLink:"avito.ru/mineralnye_vody/chasy_i_ukrasheniya/koltso_vivienne_westwood_dospehi_vintage_7960455567",bookedBy:null},
+  {id:7,title:"Чехол COMMO из арамидного волокна для iPhone 16",price:"2 985 ₽",desc:"Ультратонкий карбоновый чехол с поддержкой беспроводной зарядки (WB).",imgBase:"chehol",rawLink:"wildberries.ru/basket?shareId=l36cjzqqkn",bookedBy:null},
+  {id:8,title:"Комплект из 2 колец: гвоздь и готический крест",price:"760 ₽",desc:"Набор колец в стиле Chrome Hearts Y2K (WB, арт. 527712290).",imgBase:"koltso2",rawLink:"wildberries.ru/catalog/527712290/detail.aspx?size=727578539",bookedBy:null}
+];
+let gifts=JSON.parse(localStorage.getItem('ny_wl_v11'))||initialGifts,filter='all';
+function save(){localStorage.setItem('ny_wl_v11',JSON.stringify(gifts))}
+function makeFallback(t){return"data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://w3.org" width="400" height="300"><rect fill="#1e293b" width="400" height="300"/><text fill="#94a3b8" font-family="sans-serif" font-size="14" font-weight="bold" x="50%" y="50%" text-anchor="middle" dy=".3em">'+t+'</text></svg>')}
+function loadImg(el,base,title){const exts=['.jpg','.png','.jpeg','.webp','.JPG','.PNG','.JPEG','.WEBP'];let i=0;el.src=base+exts[i];el.onerror=function(){i++;i<exts.length?el.src=base+exts[i]:(el.onerror=null,el.src=makeFallback(title))}}
+function render(){
+  const grid=document.getElementById('grid');grid.innerHTML='';
+  gifts.filter(g=>filter==='all'?true:filter==='free'?!g.bookedBy:!!g.bookedBy).forEach(g=>{
+    const booked=!!g.bookedBy,card=document.createElement('div');card.className='card'+(booked?' is-booked':'');
+    const imgBox=document.createElement('div');imgBox.className='img-box';
+    const img=document.createElement('img');img.alt=g.title;loadImg(img,g.imgBase,g.title);
+    const badge=document.createElement('span');badge.className='badge'+(booked?' booked':'');badge.textContent=booked?'🔒 Забронировано':'✨ Свободно';
+    imgBox.append(img,badge);
+    const body=document.createElement('div');body.className='body';
+    const title=document.createElement('div');title.className='title';title.textContent=g.title;body.appendChild(title);
+    if(g.price){const p=document.createElement('div');p.className='price';p.textContent=g.price;body.appendChild(p)}
+    const desc=document.createElement('div');desc.className='desc';desc.textContent=g.desc;body.appendChild(desc);
+    if(g.rawLink){
+      const fullUrl='https://www.'+g.rawLink;
+      const lBox=document.createElement('div');lBox.className='link-box';
+      const lTxt=document.createElement('span');lTxt.className='link-text';lTxt.textContent=fullUrl;
+      const cBtn=document.createElement('button');cBtn.className='copy-btn';cBtn.textContent='📋 Копировать';
+      cBtn.onclick=()=>{navigator.clipboard.writeText(fullUrl);cBtn.textContent='✅ Скопировано!';setTimeout(()=>cBtn.textContent='📋 Копировать',2000)};
+      lBox.append(lTxt,cBtn);body.appendChild(lBox);
+    }
+    const btn=document.createElement('button');btn.className=booked?'btn btn-booked':'btn btn-book';btn.textContent=booked?'Снять бронь':'🎁 Забронировать подарок';btn.onclick=()=>openModal(g.id,booked);body.appendChild(btn);
+    card.append(imgBox,body);grid.appendChild(card);
+  });
+}
+function setFilter(f,el){filter=f;document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');render()}
+function openModal(id,unbook){
+  const g=gifts.find(x=>x.id===id);
+  document.getElementById('m-title').textContent=unbook?'Снять бронь':'Бронь: '+g.title;
+  document.getElementById('m-desc').textContent=unbook?'Введите кодовое слово, указанное при бронировании:':'Придумайте кодовое слово (понадобится для отмены):';
+  document.getElementById('m-input').value='';
+  document.getElementById('m-confirm').onclick=()=>{
+    const v=document.getElementById('m-input').value.trim().toLowerCase();
+    if(!v)return alert('Введите слово!');
+    if(unbook){if(g.bookedBy===v||v==='admin')g.bookedBy=null;else return alert('Неверное слово!')}else{g.bookedBy=v}
+    save();render();closeModal();
+  };
+  document.getElementById('modal').classList.add('active');
+}
+function closeModal(){document.getElementById('modal').classList.remove('active')}
+render();
+</script>
+</body>
+</html>
